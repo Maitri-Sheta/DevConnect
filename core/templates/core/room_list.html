@@ -38,13 +38,24 @@
 
         <p>{{ room.description|default:"A space for developers to exchange ideas and help one another." }}</p>
 
+        <small>
+            Created by:
+            {% if room.host %}
+                {{ room.host.username }}
+            {% else %}
+                Unknown
+            {% endif %}
+        </small>
+
         <div class="room-meta">
             <span>Created {{ room.created_at|date:"M j, Y" }}</span>
         </div>
 
         <div class="card-actions">
-            <a class="text-link" href="{% url 'update-room' room.id %}">Edit <span aria-hidden="true">&rarr;</span></a>
-            <a class="delete-link" href="{% url 'delete-room' room.id %}">Delete</a>
+            {% if user.is_authenticated and room.host_id == user.id %}
+                <a class="text-link" href="{% url 'update-room' room.id %}">Edit <span aria-hidden="true">&rarr;</span></a>
+                <a class="delete-link" href="{% url 'delete-room' room.id %}">Delete</a>
+            {% endif %}
         </div>
     </article>
 

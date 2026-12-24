@@ -46,7 +46,9 @@
             </div>
             <h3>{{ room.name }}</h3>
             <p>{{ room.description|default:"A space for developers to exchange ideas and help one another." }}</p>
-            <a href="{% url 'update-room' room.id %}" aria-label="Open {{ room.name }}">Open room <span aria-hidden="true">&rarr;</span></a>
+            {% if user.is_authenticated and room.host_id == user.id %}
+                <a href="{% url 'update-room' room.id %}" aria-label="Edit {{ room.name }}">Manage room <span aria-hidden="true">&rarr;</span></a>
+            {% endif %}
         </article>
         {% empty %}
         <div class="empty-state">

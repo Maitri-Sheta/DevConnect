@@ -89,7 +89,6 @@ a { color: inherit; text-decoration: none; }
 }
 
 .nav-action {
-    justify-self: end;
     padding: 11px 18px;
     color: var(--white);
     background: var(--ink);
@@ -97,6 +96,11 @@ a { color: inherit; text-decoration: none; }
     font-size: 14px;
     font-weight: 700;
 }
+
+.nav-account { display: flex; align-items: center; justify-self: end; gap: 16px; }
+.nav-account form { margin: 0; }
+.nav-login, .nav-logout { color: var(--ink); font-size: 14px; font-weight: 700; }
+.nav-logout { padding: 0; background: none; border: 0; font-family: inherit; cursor: pointer; }
 
 .hero {
     min-height: 540px;

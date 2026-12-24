@@ -1,0 +1,26 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+
+<h1>User Profile</h1>
+
+<h2>{{ user.username }}</h2>
+
+<p>Email: {{ user.email }}</p>
+
+<h3>Rooms Created by {{ user.username }}</h3>
+
+{% for room in rooms %}
+
+    <div>
+        <h4>{{ room.name }}</h4>
+        <p>{{ room.description }}</p>
+    </div>
+
+{% empty %}
+
+    <p>You haven't created any rooms yet.</p>
+
+{% endfor %}
+
+{% endblock %}

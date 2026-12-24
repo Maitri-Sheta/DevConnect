@@ -1,62 +1,71 @@
-from django.shortcuts import get_object_or_404, render,redirect
-from .forms import RoomForm
-from django.http import HttpResponse
-from .models import Room
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import UserCreationForm
 from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect, render
+
+from .forms import RoomForm
+from .models import Room
 
 def home(request):
     rooms = Room.objects.all().order_by('-created_at')[:4]
-    context={
-        'username':'Maitri',
-        'rooms':rooms
-    }
-    return render(request, 'core/home.html',context)
+    return render(request, 'core/home.html', {'rooms': rooms})
 
 def about(request):
     return render(request, 'core/about.html')
 
+def room_list(request):
+    q = request.GET.get('q', '')
+    rooms = Room.objects.filter(
+        Q(name__icontains=q) | Q(description__icontains=q))
+    return render(request, 'core/room_list.html', {'rooms': rooms, 'q': q})
+
+@login_required(login_url='login')
 def create_room(request):
     if request.method == 'POST':
-        form =RoomForm(request.POST)
+        form = RoomForm(request.POST)
+        if form.is_valid():
+            room = form.save(commit=False)
+            room.host = request.user
+            room.save()
+            return redirect('room-list')
+    else:
+        form = RoomForm()
+    context = {'form': form}
+    return render(request, 'core/room_form.html', context)
+
+@login_required(login_url='login')
+def update_room(request, pk):
+    room = get_object_or_404(Room, pk=pk, host=request.user)
+    if request.method == 'POST':
+        form = RoomForm(request.POST, instance=room)
         if form.is_valid():
             form.save()
             return redirect('room-list')
     else:
-        form= RoomForm()
-    context = {'form': form}
-    return render(request, 'core/room_form.html', context)
+        form = RoomForm(instance=room)
+    return render(request, 'core/room_form.html', {'form': form})
 
-def room_list(request):
-    rooms =Room.objects.all()  # pylint: disable=no-member
-    context= {'rooms': rooms}
-    return render(request, 'core/room_list.html', context)
-
-def update_room(request, pk):
-    room= get_object_or_404(Room, id=pk)
-    form =RoomForm(instance=room)
-    if request.method == 'POST':
-        form= RoomForm(request.POST, instance=room)
-        if form.is_valid():
-            form.save()
-            return redirect('room-list')
-    context ={'form': form}
-    return render(request, 'core/room_form.html', context)
-
+@login_required(login_url='login')
 def delete_room(request, pk):
-    room =get_object_or_404(Room, id=pk)
+    room = get_object_or_404(Room, pk=pk, host=request.user)
     if request.method == 'POST':
         room.delete()
         return redirect('room-list')
-    context ={'room': room}
-    return render(request, 'core/delete_room.html', context)
+    return render(request, 'core/delete_room.html', {'room': room})
 
-def room_list(request):
-    q = request.GET.get('q', '')
-    rooms = Room.objects.filter(
-        Q(name__icontains=q) |
-        Q(description__icontains=q)
-    )
-    context = {
-        'rooms': rooms,
-        'q': q}
-    return render(request, 'core/room_list.html', context)
+@login_required(login_url='login')
+def profile_page(request):
+    user = request.user
+    rooms = Room.objects.filter(host=user).order_by('-created_at')
+    context = {'user': user, 'rooms': rooms}
+    return render(request, 'core/profile.html', context)
+
+def register(request):
+    if request.method == 'POST':
+        form = UserCreationForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect('login')
+    else:
+        form = UserCreationForm()
+    return render(request, 'core/register.html', {'form': form})

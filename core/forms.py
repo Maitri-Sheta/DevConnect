@@ -6,7 +6,7 @@ class RoomForm(ModelForm):
 
     class Meta:
         model = Room
-        fields ='__all__'
+        fields = ('name', 'description')
         widgets = {
             'name': TextInput(attrs={
                 'placeholder': 'e.g. Django Developers',
