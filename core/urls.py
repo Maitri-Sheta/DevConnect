@@ -20,4 +20,7 @@ urlpatterns= [
 
     path('join-room/<int:pk>/', views.join_room, name='join-room'),
     path('leave-room/<int:pk>/', views.leave_room, name='leave-room'),
+    path('room/<int:pk>/',views.room_detail,name='room-detail'),
+    path('room/<int:pk>/send-message/', views.send_message, name='send-message'),
+    path('delete-message/<int:pk>/',views.delete_message,name='delete-message'),
 ]

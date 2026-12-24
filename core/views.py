@@ -1,10 +1,11 @@
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.db.models import Q
+from django.http import HttpResponse,HttpResponseNotFound
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import RoomForm
-from .models import Room
+from .models import Room,Message
 
 def home(request):
     rooms = Room.objects.all().order_by('-created_at')[:4]
@@ -95,3 +96,31 @@ def profile_page(request):
         'joined_rooms': joined_rooms
     }
     return render(request, 'core/profile.html', context)
+
+def room_detail(request, pk):
+    room = get_object_or_404(Room, id=pk)
+    message =room.message_set.all().order_by('-created_at')
+    context={'room':room, 'messages':message}
+    return render(request, 'core/room_detail.html',context)
+
+@login_required(login_url='login')
+def send_message(request, pk):
+    room=get_object_or_404(Room, id=pk)
+    if request.method=='POST':
+        body=request.POST.get('body','').strip()
+        if body:
+            Message.objects.create(
+                user=request.user, rooms=room, body=body,
+            )
+    return redirect('room-detail', pk=room.id)
+
+@login_required(login_url='login')
+def delete_message(request, pk):
+    message=get_object_or_404(Message, id=pk)
+    if request.method=='POST':
+        if message.user!=request.user:
+            return HttpResponseNotFound()
+        room_id= message.rooms.id
+        message.delete()
+        return redirect('room-detail', pk=room_id)
+    return redirect('room-detail', pk=message.room.id)

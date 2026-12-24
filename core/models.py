@@ -12,3 +12,13 @@ class Room(models.Model):
 
     def __str__(self):
         return str(self.name)
+
+
+class Message(models.Model):
+    user= models.ForeignKey(User, on_delete=models.CASCADE)
+    rooms =models.ForeignKey(Room,on_delete=models.CASCADE)
+    body=models.TextField()
+    created_at =models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return str(self.body)[:50]

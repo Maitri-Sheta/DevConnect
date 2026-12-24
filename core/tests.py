@@ -3,7 +3,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from .forms import RoomForm
-from .models import Room
+from .models import Message, Room
 
 
 class PublicPageTests(TestCase):
@@ -54,7 +54,7 @@ class RoomFunctionalityTests(TestCase):
         self.assertContains(response, self.python_room.name)
         self.assertContains(response, self.design_room.name)
         self.assertContains(response, self.legacy_room.name)
-        self.assertContains(response, "Host:")
+        self.assertContains(response, "Hosted by")
         self.assertContains(response, self.owner.username)
 
         response = self.client.get(reverse("room-list"), {"q": "python"})
@@ -141,7 +141,7 @@ class RoomFunctionalityTests(TestCase):
         self.assertTrue(self.python_room.participants.filter(pk=self.owner.pk).exists())
 
         response = self.client.get(reverse("room-list"))
-        self.assertContains(response, "Participants: 1")
+        self.assertContains(response, '<span class="participant-count">1</span>')
         self.assertContains(response, f'action="{leave_url}"')
         self.assertNotContains(response, f'action="{join_url}"')
 
@@ -165,6 +165,111 @@ class RoomFunctionalityTests(TestCase):
         )
         self.assertTrue(form.is_valid())
         self.assertNotIn("host", form.cleaned_data)
+
+
+class RoomDetailTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="discussion-member",
+            password="Secure-Discussion-Password-481!",
+        )
+        self.room = Room.objects.create(
+            host=self.user,
+            name="Django Discussions",
+            description="A room for thoughtful Django conversations.",
+        )
+
+    def test_room_detail_shows_room_info_empty_state_and_login_prompt(self):
+        response = self.client.get(reverse("room-detail", args=(self.room.pk,)))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.room.name)
+        self.assertContains(response, self.room.description)
+        self.assertContains(response, "No messages yet")
+        self.assertContains(response, "Login")
+        self.assertNotContains(response, "message-body")
+
+    def test_signed_in_user_can_send_message_from_empty_room_detail(self):
+        self.client.force_login(self.user)
+        detail_url = reverse("room-detail", args=(self.room.pk,))
+        response = self.client.get(detail_url)
+        self.assertContains(response, 'id="message-body"')
+
+        response = self.client.post(
+            reverse("send-message", args=(self.room.pk,)),
+            {"body": "Hello from the discussion room."},
+        )
+        self.assertRedirects(response, detail_url)
+        message = Message.objects.get(rooms=self.room, user=self.user)
+        self.assertEqual(message.body, "Hello from the discussion room.")
+
+        response = self.client.get(detail_url)
+        self.assertContains(response, message.body)
+        self.assertContains(response, self.user.username)
+
+    
+    def test_message_owner_can_delete_their_own_message(self):
+        message = Message.objects.create(
+            user=self.user,
+            rooms=self.room,
+            body="My own message",
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            reverse("delete-message", args=(message.pk,))
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("room-detail", args=(self.room.pk,)),
+        )
+        self.assertFalse(Message.objects.filter(pk=message.pk).exists())
+
+    def test_another_user_cannot_delete_someone_elses_message(self):
+        another_user = User.objects.create_user(
+            username="rahul",
+            password="Secure-Rahul-Password-481!",
+        )
+        message = Message.objects.create(
+            user=self.user,
+            rooms=self.room,
+            body="Maitri's message",
+        )
+        self.client.force_login(another_user)
+
+        response = self.client.post(
+            reverse("delete-message", args=(message.pk,))
+        )
+
+        self.assertTrue(Message.objects.filter(pk=message.pk).exists())
+        self.assertEqual(response.status_code, 404)
+
+    def test_delete_button_is_visible_only_to_message_owner(self):
+        message = Message.objects.create(
+            user=self.user,
+            rooms=self.room,
+            body="Ownership test message",
+        )
+        delete_url = reverse("delete-message", args=(message.pk,))
+
+        # Message owner should see the delete button.
+        self.client.force_login(self.user)
+        response = self.client.get(
+            reverse("room-detail", args=(self.room.pk,))
+        )
+        self.assertContains(response, delete_url)
+
+        # Another user should not see the delete button.
+        another_user = User.objects.create_user(
+            username="rahul",
+            password="Secure-Rahul-Password-481!",
+        )
+        self.client.force_login(another_user)
+        response = self.client.get(
+            reverse("room-detail", args=(self.room.pk,))
+        )
+        self.assertNotContains(response, delete_url)
+
 
 
 class AuthenticationTests(TestCase):

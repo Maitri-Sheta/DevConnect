@@ -47,7 +47,11 @@
             <span class="room-status"><i></i> Active</span>
         </div>
 
-        <h3 class="room-card-title">{{ room.name }}</h3>
+        <h3 class="room-card-title">
+            <a href="{% url 'room-detail' room.id %}">
+        {{ room.name }}
+            </a>
+        </h3>
 
         <p class="room-description">{{ room.description|default:"A space for developers to exchange ideas and help one another." }}</p>
 

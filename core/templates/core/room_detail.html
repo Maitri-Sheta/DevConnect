@@ -1,0 +1,145 @@
+{% extends 'core/base.html' %}
+
+{% block title %}{{ room.name }} | DevConnect{% endblock %}
+
+{% block content %}
+<div class="room-detail-page">
+    <a class="back-link room-detail-back" href="{% url 'room-list' %}">
+        <span aria-hidden="true">&larr;</span> All discussion rooms
+    </a>
+
+    <header class="room-detail-hero">
+        <span class="room-detail-icon" aria-hidden="true">{{ room.name|slice:":1"|upper }}</span>
+        <div class="room-detail-heading">
+            <span class="eyebrow">Community room</span>
+            <h1>{{ room.name }}</h1>
+            <p>{{ room.description|default:"A space for developers to exchange ideas and help one another." }}</p>
+        </div>
+    </header>
+
+    <div class="room-detail-layout">
+        <main class="discussion-panel">
+            <div class="discussion-heading">
+                <div>
+                    <span class="eyebrow">Room conversation</span>
+                    <h2>Discussion</h2>
+                </div>
+                <span class="discussion-count">{{ messages|length }} {% if messages|length == 1 %}message{% else %}messages{% endif %}</span>
+            </div>
+
+            {% if user.is_authenticated %}
+                <form class="message-composer" method="POST" action="{% url 'send-message' room.id %}">
+                    {% csrf_token %}
+                    <label for="message-body">Add to the conversation</label>
+                    <textarea
+                        id="message-body"
+                        name="body"
+                        rows="4"
+                        placeholder="Share an idea, ask a question, or help someone out..."
+                        required
+                    ></textarea>
+                    <div class="composer-footer">
+                        <span>Keep it constructive and useful.</span>
+                        <button class="button button-primary" type="submit">Send message <span aria-hidden="true">&rarr;</span></button>
+                    </div>
+                </form>
+            {% else %}
+                <div class="discussion-login">
+                    <div>
+                        <h3>Join the conversation</h3>
+                        <p>Log in to share a message with this room.</p>
+                    </div>
+                    <a class="button button-primary" href="{% url 'login' %}">Login</a>
+                </div>
+            {% endif %}
+
+            <div class="message-list">
+                {% for message in messages %}
+                    <article class="message-card">
+                        <span class="message-avatar" aria-hidden="true">{{ message.user.username|slice:":1"|upper }}</span>
+                        <div class="message-content">
+                            <div class="message-header">
+                                <strong>{{ message.user.username }}</strong>
+                                <time datetime="{{ message.created_at|date:'c' }}">{{ message.created_at|date:"M j, Y, g:i A" }}</time>
+                            </div>
+
+                            <p class="message-body">{{ message.body }}</p>
+
+                            {% if user.is_authenticated and user == message.user %}
+                                <form method="POST"
+                                      action="{% url 'delete-message' message.id %}"
+                                      onsubmit="return confirm('Are you sure you want to delete this message?');">
+                                    {% csrf_token %}
+                                    <button class="button button-secondary" type="submit">
+                                        Delete message
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% empty %}
+                    <div class="discussion-empty">
+                        <span class="empty-icon" aria-hidden="true">...</span>
+                        <h3>No messages yet</h3>
+                        <p>Start the conversation with a question or idea.</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </main>
+
+        <aside class="room-detail-sidebar">
+            <section class="room-side-card">
+                <span class="eyebrow">About this room</span>
+                <h2>Room details</h2>
+                <dl class="room-detail-facts">
+                    <div>
+                        <dt>Host</dt>
+                        <dd>
+                            {% if room.host %}
+                                {{ room.host.username }}
+                            {% else %}
+                                Unknown
+                            {% endif %}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Participants</dt>
+                        <dd>{{ room.participants.count }}</dd>
+                    </div>
+                    <div>
+                        <dt>Created</dt>
+                        <dd>{{ room.created_at|date:"M j, Y" }}</dd>
+                    </div>
+                </dl>
+
+                <div class="room-detail-membership">
+                    {% if user.is_authenticated %}
+                        {% if user in room.participants.all %}
+                            <form method="POST" action="{% url 'leave-room' room.id %}">
+                                {% csrf_token %}
+                                <button class="button button-secondary" type="submit">Leave room</button>
+                            </form>
+                        {% else %}
+                            <form method="POST" action="{% url 'join-room' room.id %}">
+                                {% csrf_token %}
+                                <button class="button button-primary" type="submit">Join room</button>
+                            </form>
+                        {% endif %}
+                    {% else %}
+                        <a class="button button-secondary" href="{% url 'login' %}">Login to join</a>
+                    {% endif %}
+                </div>
+            </section>
+
+            {% if user.is_authenticated and room.host_id == user.id %}
+                <section class="room-side-card room-owner-card">
+                    <span class="eyebrow">Room management</span>
+                    <h2>Your room</h2>
+                    <p>Update the room details or remove this room.</p>
+                    <a class="text-link" href="{% url 'update-room' room.id %}">Edit room <span aria-hidden="true">&rarr;</span></a>
+                </section>
+            {% endif %}
+        </aside>
+    </div>
+</div>
+{% endblock %}
