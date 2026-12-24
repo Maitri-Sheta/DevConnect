@@ -1,9 +1,35 @@
 {% extends 'core/base.html' %}
 
+{% block title %}About | DevConnect{% endblock %}
+
 {% block content %}
-
-    <h1>About DevConnect</h1>
-
-    <p>A community where developers connect and share knowledge.</p>
-
+<section class="about-hero">
+    <span class="eyebrow">About DevConnect</span>
+    <h1>Where developers turn <span>curiosity into progress.</span></h1>
+    <p>DevConnect is a focused community for asking questions, sharing experience, and building meaningful connections across the software world.</p>
+</section>
+<section class="values-grid">
+    <article>
+        <span class="value-number">01</span>
+        <h2>Share knowledge</h2>
+        <p>Turn hard-earned experience into practical guidance for another developer.</p>
+    </article>
+    <article>
+        <span class="value-number">02</span>
+        <h2>Ask openly</h2>
+        <p>Use focused rooms to discuss challenges, explore options, and learn together.</p>
+    </article>
+    <article>
+        <span class="value-number">03</span>
+        <h2>Grow together</h2>
+        <p>Build connections that make every next project easier to approach and more rewarding.</p>
+    </article>
+</section>
+<section class="about-callout">
+    <div>
+        <span class="eyebrow">Your next conversation</span>
+        <h2>There is room for your ideas.</h2>
+    </div>
+    <a class="button button-light" href="{% url 'create-room' %}">Create a room <span aria-hidden="true">&rarr;</span></a>
+</section>
 {% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'core/base.html' %}
+
+{% block title %}{% if form.instance.pk %}Edit{% else %}Create{% endif %} Room | DevConnect{% endblock %}
+
+{% block content %}
+<section class="form-layout">
+    <div class="form-heading">
+        <a class="back-link" href="{% url 'room-list' %}"><span aria-hidden="true">&larr;</span> Back to rooms</a>
+        <span class="eyebrow">{% if form.instance.pk %}Update room{% else %}New discussion{% endif %}</span>
+        <h1>{% if form.instance.pk %}Edit your room{% else %}Create a room{% endif %}</h1>
+        <p>{% if form.instance.pk %}Keep the details clear so members know what to discuss.{% else %}Give developers a focused place to exchange ideas and solve problems.{% endif %}</p>
+    </div>
+    <form class="styled-form" method="POST">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="field-group">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}
+                <span class="field-error">{{ field.errors|striptags }}</span>
+            {% endif %}
+        </div>
+        {% endfor %}
+        <div class="form-actions">
+            <button class="button button-primary" type="submit">{% if form.instance.pk %}Save changes{% else %}Create room{% endif %}</button>
+            <a class="button button-secondary" href="{% url 'room-list' %}">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Delete Room | DevConnect{% endblock %}
+
+{% block content %}
+<section class="form-layout compact">
+    <div class="form-heading">
+        <a class="back-link" href="{% url 'room-list' %}"><span aria-hidden="true">&larr;</span> Back to rooms</a>
+        <span class="eyebrow danger">Delete room</span>
+        <h1>Remove "{{ room.name }}"?</h1>
+        <p>This action cannot be undone. The room and its discussion details will be permanently removed.</p>
+    </div>
+    <form class="styled-form danger-form" method="POST">
+        {% csrf_token %}
+        <div class="form-actions">
+            <button class="button button-danger" type="submit">Confirm delete</button>
+            <a class="button button-secondary" href="{% url 'room-list' %}">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

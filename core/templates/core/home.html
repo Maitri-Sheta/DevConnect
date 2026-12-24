@@ -1,13 +1,60 @@
 {% extends 'core/base.html' %}
 
+{% block title %}Home | DevConnect{% endblock %}
+
 {% block content %}
+<section class="hero">
+    <div class="hero-copy">
+        <span class="eyebrow">Developer community</span>
+        <h1>Ideas become better <span>when shared.</span></h1>
+        <p>Join focused discussions, discover people who think like you, and turn conversations into progress.</p>
+        <div class="hero-actions">
+            <a class="button button-primary" href="{% url 'room-list' %}">Explore rooms <span aria-hidden="true">&rarr;</span></a>
+            <a class="button button-secondary" href="{% url 'about' %}">About DevConnect</a>
+        </div>
+    </div>
+    <div class="hero-visual" aria-hidden="true">
+        <div class="orbit orbit-one"></div>
+        <div class="orbit orbit-two"></div>
+        <div class="code-card">
+            <div class="window-dots"><i></i><i></i><i></i></div>
+            <div class="code-line"><b>const</b> community <em>=</em> {</div>
+            <div class="code-line indent">people: <strong>"curious"</strong>,</div>
+            <div class="code-line indent">ideas: <strong>"limitless"</strong></div>
+            <div class="code-line">};</div>
+        </div>
+        <span class="floating-badge badge-one">Python</span>
+        <span class="floating-badge badge-two">Django</span>
+        <span class="floating-badge badge-three">React</span>
+    </div>
+</section>
 
-    <h1>Welcome {{ username }}!</h1>
-
-    <h2>Available Rooms</h2>
-
-    {% for room in rooms %}
-        <p>{{ room }}</p>
-    {% endfor %}
-
+<section class="section">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">Community</span>
+            <h2>Rooms worth joining</h2>
+        </div>
+        <a class="text-link" href="{% url 'room-list' %}">View all rooms <span aria-hidden="true">&rarr;</span></a>
+    </div>
+    <div class="room-grid">
+        {% for room in rooms %}
+        <article class="room-card">
+            <div class="room-card-top">
+                <span class="room-icon" aria-hidden="true">{{ room.name|slice:":1"|upper }}</span>
+                <span class="room-status"><i></i> Active</span>
+            </div>
+            <h3>{{ room.name }}</h3>
+            <p>{{ room.description|default:"A space for developers to exchange ideas and help one another." }}</p>
+            <a href="{% url 'update-room' room.id %}" aria-label="Open {{ room.name }}">Open room <span aria-hidden="true">&rarr;</span></a>
+        </article>
+        {% empty %}
+        <div class="empty-state">
+            <h3>Start the first conversation</h3>
+            <p>Create a room and invite the community to share ideas.</p>
+            <a class="button button-primary" href="{% url 'create-room' %}">Create a room</a>
+        </div>
+        {% endfor %}
+    </div>
+</section>
 {% endblock %}
