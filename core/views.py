@@ -8,7 +8,7 @@ from .forms import RoomForm
 from .models import Room,Message
 
 def home(request):
-    rooms = Room.objects.all().order_by('-created_at')[:4]
+    rooms = Room.objects.select_related('host').prefetch_related('participants').order_by('-created_at')[:4]
     return render(request, 'core/home.html', {'rooms': rooms})
 
 def about(request):
@@ -98,8 +98,8 @@ def profile_page(request):
     return render(request, 'core/profile.html', context)
 
 def room_detail(request, pk):
-    room = get_object_or_404(Room, id=pk)
-    message =room.message_set.all().order_by('-created_at')
+    room = get_object_or_404(Room.objects.prefetch_related('participants'), id=pk)
+    message =room.message_set.select_related('user').order_by('-created_at')
     context={'room':room, 'messages':message}
     return render(request, 'core/room_detail.html',context)
 
