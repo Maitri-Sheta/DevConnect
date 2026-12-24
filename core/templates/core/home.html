@@ -1,0 +1,13 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+
+    <h1>Welcome {{ username }}!</h1>
+
+    <h2>Available Rooms</h2>
+
+    {% for room in rooms %}
+        <p>{{ room }}</p>
+    {% endfor %}
+
+{% endblock %}
