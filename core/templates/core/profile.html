@@ -1,26 +1,88 @@
 {% extends 'core/base.html' %}
 
+{% block title %}{{ profile.username }}'s Profile | DevConnect{% endblock %}
+
 {% block content %}
+<section class="profile-header">
+    <div class="profile-identity">
+        <span class="profile-avatar" aria-hidden="true">{{ profile.username|slice:":1"|upper }}</span>
+        <div class="profile-intro">
+            <span class="eyebrow">Your DevConnect profile</span>
+            <h1>{{ profile.username }}'s Profile</h1>
+            <p>{{ profile.email|default:"No email address added" }}</p>
+        </div>
+    </div>
+    <a class="button button-primary" href="{% url 'create-room' %}">Create a room <span aria-hidden="true">&rarr;</span></a>
+</section>
 
-<h1>User Profile</h1>
+<section class="profile-stats" aria-label="Room activity">
+    <div class="profile-stat">
+        <span class="profile-stat-value">{{ created_rooms|length }}</span>
+        <span class="profile-stat-label">Rooms created</span>
+    </div>
+    <div class="profile-stat">
+        <span class="profile-stat-value">{{ joined_rooms|length }}</span>
+        <span class="profile-stat-label">Rooms joined</span>
+    </div>
+</section>
 
-<h2>{{ user.username }}</h2>
-
-<p>Email: {{ user.email }}</p>
-
-<h3>Rooms Created by {{ user.username }}</h3>
-
-{% for room in rooms %}
-
-    <div>
-        <h4>{{ room.name }}</h4>
-        <p>{{ room.description }}</p>
+<section class="profile-room-sections">
+    <div class="profile-room-section">
+        <div class="profile-section-heading">
+            <div>
+                <span class="eyebrow">Your spaces</span>
+                <h2>Rooms created</h2>
+            </div>
+            <span class="section-count">{{ created_rooms|length }}</span>
+        </div>
+        <div class="profile-room-list">
+            {% for room in created_rooms %}
+                <article class="profile-room-card">
+                    <span class="room-icon" aria-hidden="true">{{ room.name|slice:":1"|upper }}</span>
+                    <div class="profile-room-copy">
+                        <h3>{{ room.name }}</h3>
+                        <p>{{ room.description|default:"A place for developers to share ideas." }}</p>
+                    </div>
+                    <a class="profile-room-action" href="{% url 'update-room' room.id %}" aria-label="Edit {{ room.name }}">&rarr;</a>
+                </article>
+            {% empty %}
+                <div class="profile-empty-state">
+                    <span class="empty-icon" aria-hidden="true">&lt;/&gt;</span>
+                    <h3>No rooms created yet</h3>
+                    <p>Create a room to start a conversation of your own.</p>
+                    <a class="text-link" href="{% url 'create-room' %}">Create your first room <span aria-hidden="true">&rarr;</span></a>
+                </div>
+            {% endfor %}
+        </div>
     </div>
 
-{% empty %}
-
-    <p>You haven't created any rooms yet.</p>
-
-{% endfor %}
-
+    <div class="profile-room-section">
+        <div class="profile-section-heading">
+            <div>
+                <span class="eyebrow">Your community</span>
+                <h2>Rooms joined</h2>
+            </div>
+            <span class="section-count">{{ joined_rooms|length }}</span>
+        </div>
+        <div class="profile-room-list">
+            {% for room in joined_rooms %}
+                <article class="profile-room-card">
+                    <span class="room-icon" aria-hidden="true">{{ room.name|slice:":1"|upper }}</span>
+                    <div class="profile-room-copy">
+                        <h3>{{ room.name }}</h3>
+                        <p>{{ room.description|default:"A place for developers to share ideas." }}</p>
+                    </div>
+                    <a class="profile-room-action" href="{% url 'room-list' %}" aria-label="Browse discussion rooms">&rarr;</a>
+                </article>
+            {% empty %}
+                <div class="profile-empty-state">
+                    <span class="empty-icon" aria-hidden="true">+</span>
+                    <h3>No rooms joined yet</h3>
+                    <p>Join a discussion to keep up with the community.</p>
+                    <a class="text-link" href="{% url 'room-list' %}">Explore rooms <span aria-hidden="true">&rarr;</span></a>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
 {% endblock %}

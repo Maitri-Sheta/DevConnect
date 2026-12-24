@@ -54,7 +54,7 @@ class RoomFunctionalityTests(TestCase):
         self.assertContains(response, self.python_room.name)
         self.assertContains(response, self.design_room.name)
         self.assertContains(response, self.legacy_room.name)
-        self.assertContains(response, "Created by:")
+        self.assertContains(response, "Host:")
         self.assertContains(response, self.owner.username)
 
         response = self.client.get(reverse("room-list"), {"q": "python"})
@@ -127,6 +127,27 @@ class RoomFunctionalityTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.legacy_room.name)
         self.assertContains(response, "Unknown")
+
+    def test_join_and_leave_controls_follow_participant_membership(self):
+        join_url = reverse("join-room", args=(self.python_room.pk,))
+        leave_url = reverse("leave-room", args=(self.python_room.pk,))
+
+        response = self.client.get(reverse("room-list"))
+        self.assertContains(response, f'action="{join_url}"')
+        self.assertNotContains(response, f'action="{leave_url}"')
+
+        response = self.client.post(join_url)
+        self.assertRedirects(response, reverse("room-list"))
+        self.assertTrue(self.python_room.participants.filter(pk=self.owner.pk).exists())
+
+        response = self.client.get(reverse("room-list"))
+        self.assertContains(response, "Participants: 1")
+        self.assertContains(response, f'action="{leave_url}"')
+        self.assertNotContains(response, f'action="{join_url}"')
+
+        response = self.client.post(leave_url)
+        self.assertRedirects(response, reverse("room-list"))
+        self.assertFalse(self.python_room.participants.filter(pk=self.owner.pk).exists())
 
     def test_deleting_a_room_host_preserves_the_room_as_hostless(self):
         room = Room.objects.create(host=self.other_user, name="Keep This Room")

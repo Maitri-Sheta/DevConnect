@@ -61,11 +61,37 @@ def profile_page(request):
     return render(request, 'core/profile.html', context)
 
 def register(request):
-    if request.method == 'POST':
-        form = UserCreationForm(request.POST)
+    if request.method =='POST':
+        form =UserCreationForm(request.POST)
         if form.is_valid():
             form.save()
             return redirect('login')
     else:
-        form = UserCreationForm()
-    return render(request, 'core/register.html', {'form': form})
+        form =UserCreationForm()
+    return render(request,'core/register.html',{'form': form})
+
+@login_required(login_url='login')
+def join_room(request, pk):
+    room =get_object_or_404(Room, id=pk)
+    if request.method =='POST':
+        room.participants.add(request.user)
+    return redirect('room-list')
+
+@login_required(login_url='login')
+def leave_room(request, pk):
+    room=get_object_or_404(Room, id=pk)
+    if request.method =='POST':
+        room.participants.remove(request.user)
+    return redirect('room-list')
+
+@login_required(login_url='login')
+def profile_page(request):
+    user =request.user
+    created_rooms = Room.objects.filter(host=user)
+    joined_rooms = user.rooms.all()
+    context = {
+        'profile': user,
+        'created_rooms': created_rooms,
+        'joined_rooms': joined_rooms
+    }
+    return render(request, 'core/profile.html', context)

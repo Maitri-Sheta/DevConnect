@@ -10,18 +10,14 @@ urlpatterns= [
     path('rooms/', views.room_list, name='room-list'),
     path('create-room/', views.create_room, name='create-room'),
     path('update-room/<int:pk>/', views.update_room, name='update-room'),
-
     path('delete-room/<int:pk>/', views.delete_room, name='delete-room'),
+
     path('profile/', views.profile_page, name='profile'),
     path('register/', views.register, name='register'),
-    path(
-        'login/',
-        auth_views.LoginView.as_view(template_name='registration/login.html'),
-        name='login',
-    ),
-    path(
-        'logout/',
-        auth_views.LogoutView.as_view(),
-        name='logout',
-    ),
+    path('login/',auth_views.LoginView.as_view(template_name='registration/login.html'),name='login'),
+    path('logout/', auth_views.LogoutView.as_view(),name='logout'),
+
+
+    path('join-room/<int:pk>/', views.join_room, name='join-room'),
+    path('leave-room/<int:pk>/', views.leave_room, name='leave-room'),
 ]
