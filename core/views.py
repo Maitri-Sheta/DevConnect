@@ -4,8 +4,31 @@ from django.db.models import Q
 from django.http import HttpResponse,HttpResponseNotFound
 from django.shortcuts import get_object_or_404, redirect, render
 
+from rest_framework.decorators import api_view
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+
 from .forms import RoomForm
-from .models import Room,Message
+from .models import Room, Message
+from .serializers import RoomSerializer 
+
+
+class RoomList(APIView):
+    def get(self, request):
+        rooms = Room.objects.all()
+        serializer = RoomSerializer(rooms,many=True)
+        return Response(serializer.data)
+
+    def post(self,request):
+        serializer =RoomSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors,status=status.HTTP_400BAD_REQUEST)
+
+
+
 
 def home(request):
     rooms = Room.objects.select_related('host').prefetch_related('participants').order_by('-created_at')[:4]
@@ -124,3 +147,9 @@ def delete_message(request, pk):
         message.delete()
         return redirect('room-detail', pk=room_id)
     return redirect('room-detail', pk=message.room.id)
+
+@api_view(['GET'])
+def room_api(request):
+    rooms =Room.objects.all()
+    serializer =RoomSerializer(rooms,many=True)
+    return Response(serializer.data)

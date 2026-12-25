@@ -23,4 +23,7 @@ urlpatterns= [
     path('room/<int:pk>/',views.room_detail,name='room-detail'),
     path('room/<int:pk>/send-message/', views.send_message, name='send-message'),
     path('delete-message/<int:pk>/',views.delete_message,name='delete-message'),
+
+    path('api/rooms/', views.room_api, name='room-api'),
+    path('api/rooms/',views.RoomList.as_view(),name='room-list-api'),
 ]
