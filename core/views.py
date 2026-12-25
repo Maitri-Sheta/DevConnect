@@ -1,32 +1,58 @@
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.db.models import Q
-from django.http import HttpResponse,HttpResponseNotFound
+from django.http import HttpResponseNotFound
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_http_methods
 
 from rest_framework.decorators import api_view
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework import generics,mixins
 
 from .forms import RoomForm
 from .models import Room, Message
-from .serializers import RoomSerializer 
+from .serializers import RoomSerializer
+from .permissions import IsRoomHostOrReadOnly
+
+class RoomList(mixins.ListModelMixin,mixins.CreateModelMixin,generics.GenericAPIView):
+    queryset=Room.objects.all()
+    serializer_class=RoomSerializer
+    permission_classes=[IsAuthenticatedOrReadOnly]
+    
+    def get(self, request, *args, **kwargs):
+        return self.list(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        return self.create(request, *args, **kwargs)
+
+    def perform_create(self, serializer):
+        serializer.save(host=self.request.user)
 
 
-class RoomList(APIView):
-    def get(self, request):
-        rooms = Room.objects.all()
-        serializer = RoomSerializer(rooms,many=True)
-        return Response(serializer.data)
+   
 
-    def post(self,request):
-        serializer =RoomSerializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors,status=status.HTTP_400BAD_REQUEST)
+class RoomDetail(mixins.RetrieveModelMixin,mixins.UpdateModelMixin,mixins.DestroyModelMixin,generics.GenericAPIView):
+    queryset = Room.objects.all()
+    serializer_class = RoomSerializer
+    permission_classes = [
+        IsAuthenticatedOrReadOnly,
+        IsRoomHostOrReadOnly
+    ]
 
+    def get(self, request, *args, **kwargs):
+        return self.retrieve(request, *args, **kwargs)
+
+    def put(self, request, *args, **kwargs):
+        return self.update(request, *args, **kwargs)
+
+    def patch(self, request, *args, **kwargs):
+        return self.partial_update(request, *args, **kwargs)
+
+    def delete(self, request, *args, **kwargs):
+        return self.destroy(request, *args, **kwargs)
 
 
 
@@ -58,6 +84,7 @@ def create_room(request):
     return render(request, 'core/room_form.html', context)
 
 @login_required(login_url='login')
+@require_http_methods(["GET", "POST"])
 def update_room(request, pk):
     room = get_object_or_404(Room, pk=pk, host=request.user)
     if request.method == 'POST':
@@ -70,6 +97,7 @@ def update_room(request, pk):
     return render(request, 'core/room_form.html', {'form': form})
 
 @login_required(login_url='login')
+@require_http_methods(["GET", "POST"])
 def delete_room(request, pk):
     room = get_object_or_404(Room, pk=pk, host=request.user)
     if request.method == 'POST':
@@ -148,7 +176,7 @@ def delete_message(request, pk):
         return redirect('room-detail', pk=room_id)
     return redirect('room-detail', pk=message.room.id)
 
-@api_view(['GET'])
+@api_view(['GET','POST'])
 def room_api(request):
     rooms =Room.objects.all()
     serializer =RoomSerializer(rooms,many=True)

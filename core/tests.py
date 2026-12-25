@@ -1,6 +1,8 @@
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APIClient
 
 from .forms import RoomForm
 from .models import Message, Room
@@ -413,3 +415,345 @@ class AuthenticationTests(TestCase):
             {"username": "member", "password": "Valid-Member-Password-937!"},
         )
         self.assertEqual(response.status_code, 403)
+
+
+
+class RoomOwnershipWebsiteTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(
+            username="maitri",
+            password="Maitri-Password-482!",
+        )
+        self.participant = User.objects.create_user(
+            username="rahul",
+            password="Rahul-Password-591!",
+        )
+        self.room = Room.objects.create(
+            name="Flask",
+            description="Flask discussions",
+            host=self.owner,
+        )
+        self.room.participants.add(self.owner, self.participant)
+        self.message = Message.objects.create(
+            user=self.participant,
+            rooms=self.room,
+            body="A participant can still discuss.",
+        )
+
+    def test_owner_and_participant_can_view_room_and_messages(self):
+        detail_url = reverse("room-detail", args=(self.room.pk,))
+        for user in (self.owner, self.participant):
+            with self.subTest(user=user.username):
+                self.client.force_login(user)
+                response = self.client.get(detail_url)
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, self.room.name)
+                self.assertContains(response, self.message.body)
+
+    def test_owner_can_edit_without_changing_participants_or_messages(self):
+        self.client.force_login(self.owner)
+        response = self.client.post(
+            reverse("update-room", args=(self.room.pk,)),
+            {"name": "Flask Community", "description": "Updated description"},
+        )
+        self.assertRedirects(response, reverse("room-list"))
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.name, "Flask Community")
+        self.assertEqual(self.room.description, "Updated description")
+        self.assertSetEqual(
+            set(self.room.participants.values_list("pk", flat=True)),
+            {self.owner.pk, self.participant.pk},
+        )
+        self.assertTrue(Message.objects.filter(pk=self.message.pk).exists())
+
+    def test_participant_cannot_edit_or_delete_owner_room(self):
+        self.client.force_login(self.participant)
+        for route_name in ("update-room", "delete-room"):
+            with self.subTest(route=route_name):
+                response = self.client.post(
+                    reverse(route_name, args=(self.room.pk,)),
+                    {"name": "Unauthorized", "description": "Unauthorized"},
+                )
+                self.assertEqual(response.status_code, 404)
+
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.name, "Flask")
+        self.assertTrue(Room.objects.filter(pk=self.room.pk).exists())
+        self.assertTrue(Message.objects.filter(pk=self.message.pk).exists())
+
+    def test_anonymous_user_cannot_edit_or_delete_room(self):
+        for route_name in ("update-room", "delete-room"):
+            with self.subTest(route=route_name):
+                response = self.client.get(reverse(route_name, args=(self.room.pk,)))
+                self.assertRedirects(
+                    response,
+                    f"{reverse('login')}?next={reverse(route_name, args=(self.room.pk,))}",
+                    fetch_redirect_response=False,
+                )
+
+                response = self.client.post(
+                    reverse(route_name, args=(self.room.pk,)),
+                    {"name": "Anonymous", "description": "Anonymous"},
+                )
+                self.assertEqual(response.status_code, 302)
+
+        self.assertTrue(Room.objects.filter(pk=self.room.pk).exists())
+
+    def test_get_delete_displays_confirmation_without_deleting_room(self):
+        self.client.force_login(self.owner)
+        response = self.client.get(reverse("delete-room", args=(self.room.pk,)))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(Room.objects.filter(pk=self.room.pk).exists())
+
+    def test_owner_delete_removes_only_selected_room(self):
+        other_room = Room.objects.create(name="Keep this room", host=self.owner)
+        self.client.force_login(self.owner)
+        response = self.client.post(reverse("delete-room", args=(self.room.pk,)))
+        self.assertRedirects(response, reverse("room-list"))
+        self.assertFalse(Room.objects.filter(pk=self.room.pk).exists())
+        self.assertTrue(Room.objects.filter(pk=other_room.pk).exists())
+
+    def test_edit_and_delete_controls_are_only_rendered_for_the_owner(self):
+        detail_url = reverse("room-detail", args=(self.room.pk,))
+        list_url = reverse("room-list")
+        edit_url = reverse("update-room", args=(self.room.pk,))
+        delete_url = reverse("delete-room", args=(self.room.pk,))
+        for user, should_see_controls in (
+            (self.owner, True),
+            (self.participant, False),
+        ):
+            with self.subTest(user=user.username):
+                self.client.force_login(user)
+                detail_response = self.client.get(detail_url)
+                self.assertEqual(detail_response.status_code, 200)
+                self.assertEqual(
+                    edit_url.encode() in detail_response.content,
+                    should_see_controls,
+                )
+                self.assertEqual(
+                    delete_url.encode() in detail_response.content,
+                    should_see_controls,
+                )
+
+                list_response = self.client.get(list_url)
+                self.assertEqual(list_response.status_code, 200)
+                self.assertEqual(
+                    edit_url.encode() in list_response.content,
+                    should_see_controls,
+                )
+                self.assertEqual(
+                    delete_url.encode() in list_response.content,
+                    should_see_controls,
+                )
+
+                edit_response = self.client.get(edit_url)
+                if should_see_controls:
+                    self.assertEqual(edit_response.status_code, 200)
+                    self.assertContains(edit_response, delete_url)
+                else:
+                    self.assertEqual(edit_response.status_code, 404)
+
+    def test_fresh_csrf_tokens_work_after_login_for_create_edit_and_delete(self):
+        csrf_client = Client(enforce_csrf_checks=True)
+        login_url = reverse("login")
+        response = csrf_client.get(login_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'name="csrfmiddlewaretoken"')
+        login_token = response.context["csrf_token"]
+        response = csrf_client.post(
+            login_url,
+            {
+                "username": self.owner.username,
+                "password": "Maitri-Password-482!",
+                "csrfmiddlewaretoken": login_token,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+
+        create_url = reverse("create-room")
+        stale_token_response = csrf_client.post(
+            create_url,
+            {
+                "name": "Stale-token room",
+                "description": "A pre-login token must not be accepted",
+                "csrfmiddlewaretoken": login_token,
+            },
+        )
+        self.assertEqual(stale_token_response.status_code, 403)
+        self.assertFalse(Room.objects.filter(name="Stale-token room").exists())
+
+        response = csrf_client.get(create_url)
+        create_token = response.context["csrf_token"]
+        response = csrf_client.post(
+            create_url,
+            {
+                "name": "CSRF-created",
+                "description": "Created with the rendered form token",
+                "csrfmiddlewaretoken": create_token,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        created_room = Room.objects.get(name="CSRF-created", host=self.owner)
+
+        edit_url = reverse("update-room", args=(created_room.pk,))
+        response = csrf_client.get(edit_url)
+        edit_token = response.context["csrf_token"]
+        self.assertContains(response, 'name="csrfmiddlewaretoken"')
+        response = csrf_client.post(
+            edit_url,
+            {
+                "name": "CSRF-edited",
+                "description": "Edited with the rendered form token",
+                "csrfmiddlewaretoken": edit_token,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        created_room.refresh_from_db()
+        self.assertEqual(created_room.name, "CSRF-edited")
+
+        delete_url = reverse("delete-room", args=(created_room.pk,))
+        response = csrf_client.get(delete_url)
+        delete_token = response.context["csrf_token"]
+        self.assertContains(response, 'name="csrfmiddlewaretoken"')
+        response = csrf_client.post(
+            delete_url,
+            {"csrfmiddlewaretoken": delete_token},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Room.objects.filter(pk=created_room.pk).exists())
+
+
+class RoomOwnershipAPITests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(
+            username="api-maitri",
+            password="Maitri-API-Password-482!",
+        )
+        self.participant = User.objects.create_user(
+            username="api-rahul",
+            password="Rahul-API-Password-591!",
+        )
+        self.room = Room.objects.create(
+            name="Flask",
+            description="Flask API discussion",
+            host=self.owner,
+        )
+        self.room.participants.add(self.participant)
+        self.list_url = reverse("room-list-api")
+        self.detail_url = reverse("room-detail-api", args=(self.room.pk,))
+
+    def test_anonymous_user_can_read_rooms_but_cannot_create(self):
+        response = self.client.get(self.list_url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.json()[0]["host"], self.owner.pk)
+
+        response = self.client.post(
+            self.list_url,
+            {"name": "Anonymous API room", "description": "No host"},
+            content_type="application/json",
+        )
+        self.assertIn(
+            response.status_code,
+            (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN),
+        )
+
+    def test_authenticated_user_creates_room_as_host_even_if_host_is_submitted(self):
+        api_client = APIClient()
+        api_client.force_authenticate(user=self.participant)
+        response = api_client.post(
+            self.list_url,
+            {
+                "name": "Participant-created",
+                "description": "The logged-in user owns this room",
+                "host": self.owner.pk,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        created_room = Room.objects.get(name="Participant-created")
+        self.assertEqual(created_room.host, self.participant)
+        self.assertEqual(response.data["host"], self.participant.pk)
+
+    def test_owner_can_put_patch_and_delete_room(self):
+        api_client = APIClient()
+        api_client.force_authenticate(user=self.owner)
+        response = api_client.put(
+            self.detail_url,
+            {
+                "name": "Flask PUT",
+                "description": "Updated with PUT",
+                "host": self.participant.pk,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.host, self.owner)
+        self.assertEqual(self.room.name, "Flask PUT")
+
+        response = api_client.patch(
+            self.detail_url,
+            {"description": "Updated with PATCH", "host": self.participant.pk},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.host, self.owner)
+        self.assertEqual(self.room.description, "Updated with PATCH")
+
+        response = api_client.delete(self.detail_url)
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Room.objects.filter(pk=self.room.pk).exists())
+
+    def test_participant_cannot_put_patch_or_delete_owner_room(self):
+        api_client = APIClient()
+        api_client.force_authenticate(user=self.participant)
+        requests = (
+            (
+                "PUT",
+                lambda: api_client.put(
+                    self.detail_url,
+                    {"name": "Taken over", "description": "No"},
+                    format="json",
+                ),
+            ),
+            (
+                "PATCH",
+                lambda: api_client.patch(
+                    self.detail_url,
+                    {"name": "Taken over"},
+                    format="json",
+                ),
+            ),
+            ("DELETE", lambda: api_client.delete(self.detail_url)),
+        )
+        for method, send_request in requests:
+            with self.subTest(method=method):
+                response = send_request()
+                self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.host, self.owner)
+        self.assertEqual(self.room.name, "Flask")
+        self.assertTrue(Room.objects.filter(pk=self.room.pk).exists())
+
+    def test_missing_room_returns_404(self):
+        missing_url = reverse("room-detail-api", args=(999999,))
+        api_client = APIClient()
+        api_client.force_authenticate(user=self.owner)
+        for method, send_request in (
+            ("GET", lambda: self.client.get(missing_url)),
+            ("PUT", lambda: api_client.put(
+                missing_url,
+                {"name": "Missing", "description": "Missing"},
+                format="json",
+            )),
+            ("PATCH", lambda: api_client.patch(
+                missing_url,
+                {"name": "Missing"},
+                format="json",
+            )),
+            ("DELETE", lambda: api_client.delete(missing_url)),
+        ):
+            with self.subTest(method=method):
+                self.assertEqual(send_request().status_code, status.HTTP_404_NOT_FOUND)

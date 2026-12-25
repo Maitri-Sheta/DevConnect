@@ -590,6 +590,8 @@ a { color: inherit; text-decoration: none; }
 .room-detail-membership form { margin: 0; }
 .room-detail-membership .button { width: 100%; }
 .room-owner-card p { margin: 10px 0 15px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.room-owner-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.edit-page-delete-link { display: inline-block; margin-top: 18px; }
 
 .form-layout {
     min-height: 560px;

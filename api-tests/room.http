@@ -1,0 +1,51 @@
+
+@baseUrl = http://127.0.0.1:8000
+@roomId = 1
+
+### 1. GET - Fetch all rooms
+GET {{baseUrl}}/api/rooms/
+Accept: application/json
+
+
+### 2. GET - Fetch a single room
+GET {{baseUrl}}/api/rooms/{{roomId}}/
+Accept: application/json
+
+
+### 3. POST - Create a new room
+POST {{baseUrl}}/api/rooms/
+Content-Type: application/json
+
+{
+    "name": "REST API Testing Room",
+    "description": "Testing room creation using VS Code REST Client"
+}
+
+
+### 4. PUT - Update the entire room
+PUT {{baseUrl}}/api/rooms/{{roomId}}/
+Content-Type: application/json
+
+{
+    "name": "Updated REST API Room",
+    "description": "Testing complete room update"
+}
+
+
+### 5. PATCH - Update only the room name
+PATCH {{baseUrl}}/api/rooms/{{roomId}}/
+Content-Type: application/json
+
+{
+    "description": "Testing complete room update"
+}
+
+
+### 6. DELETE - Delete a room
+DELETE {{baseUrl}}/api/rooms/{{roomId}}/
+Accept: application/json
+
+
+### 7. GET - Test a room that does not exist
+GET {{baseUrl}}/api/rooms/999999/
+Accept: application/json

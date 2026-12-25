@@ -136,7 +136,10 @@
                     <span class="eyebrow">Room management</span>
                     <h2>Your room</h2>
                     <p>Update the room details or remove this room.</p>
-                    <a class="text-link" href="{% url 'update-room' room.id %}">Edit room <span aria-hidden="true">&rarr;</span></a>
+                    <div class="room-owner-actions">
+                        <a class="text-link" href="{% url 'update-room' room.id %}">Edit room <span aria-hidden="true">&rarr;</span></a>
+                        <a class="delete-link" href="{% url 'delete-room' room.id %}">Delete room</a>
+                    </div>
                 </section>
             {% endif %}
         </aside>

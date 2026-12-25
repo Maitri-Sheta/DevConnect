@@ -25,6 +25,9 @@
             <button class="button button-primary" type="submit">{% if form.instance.pk %}Save changes{% else %}Create room{% endif %}</button>
             <a class="button button-secondary" href="{% url 'room-list' %}">Cancel</a>
         </div>
+        {% if form.instance.pk and user.is_authenticated and form.instance.host_id == user.id %}
+            <a class="delete-link edit-page-delete-link" href="{% url 'delete-room' form.instance.pk %}">Delete this room</a>
+        {% endif %}
     </form>
 </section>
 {% endblock %}
