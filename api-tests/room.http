@@ -76,3 +76,16 @@ Content-Type: application/json
     "name": "Django Developers",
     "description": "Discussion about Django and DRF"
 }
+
+
+### Search rooms
+GET http://127.0.0.1:8000/api/rooms/?search=django
+
+### Sort rooms
+GET http://127.0.0.1:8000/api/rooms/?ordering=-name
+
+### Exact filter
+GET http://127.0.0.1:8000/api/rooms/?name=Flask
+
+### Combine search and ordering
+GET http://127.0.0.1:8000/api/rooms/?search=python&ordering=name

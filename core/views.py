@@ -5,12 +5,15 @@ from django.http import HttpResponseNotFound
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
+from django_filters.rest_framework import DjangoFilterBackend
+
 from rest_framework.decorators import api_view
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from rest_framework import generics,mixins
+from rest_framework.filters import SearchFilter, OrderingFilter
 
 from .forms import RoomForm
 from .models import Room, Message
@@ -35,7 +38,11 @@ from .permissions import IsRoomHostOrReadOnly
 class RoomList(generics.ListCreateAPIView):
     queryset=Room.objects.all()
     serializer_class=RoomSerializer
-    permission_classes=[IsAuthenticatedOrReadOnly]
+
+    filter_backends=[DjangoFilterBackend, SearchFilter, OrderingFilter]
+    filterset_fields =['name']
+    search_fields =['name', 'description']
+    ordering_fields =['name']
 
     def perform_create(self, serializer):
         serializer.save(host=self.request.user)
