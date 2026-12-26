@@ -20,6 +20,7 @@ from .models import Room, Message
 from .serializers import RoomSerializer
 from .permissions import IsRoomHostOrReadOnly
 from .pagination import RoomPagination
+from .throttles import RoomRateThrottle
 
 # class RoomList(mixins.ListModelMixin,mixins.CreateModelMixin,generics.GenericAPIView):
 #     queryset=Room.objects.all()
@@ -37,8 +38,10 @@ from .pagination import RoomPagination
 
 
 class RoomList(generics.ListCreateAPIView):
-    queryset=Room.objects.all()
+    queryset=Room.objects.all().order_by('id')
     serializer_class=RoomSerializer
+    throttle_classes = [RoomRateThrottle]
+    throttle_scope='room_create'
     pagination_class=RoomPagination
     permission_classes = [IsAuthenticatedOrReadOnly]
 
