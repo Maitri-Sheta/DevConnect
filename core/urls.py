@@ -24,7 +24,6 @@ urlpatterns= [
     path('room/<int:pk>/send-message/', views.send_message, name='send-message'),
     path('delete-message/<int:pk>/',views.delete_message,name='delete-message'),
 
-    #path('api/rooms/', views.room_api, name='room-api'),
-    path('api/rooms/',views.RoomList.as_view(),name='room-list-api'),
-    path('api/rooms/<int:pk>/',views.RoomDetail.as_view(),name='room-detail-api'),
+    path('api/<str:version>/rooms/', views.RoomList.as_view(), name='room-list-api'),
+    path('api/<str:version>/rooms/<int:pk>/', views.RoomDetail.as_view(), name='room-detail-api'),
 ]

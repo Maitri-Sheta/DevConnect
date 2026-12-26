@@ -639,13 +639,16 @@ class RoomOwnershipAPITests(TestCase):
             host=self.owner,
         )
         self.room.participants.add(self.participant)
-        self.list_url = reverse("room-list-api")
-        self.detail_url = reverse("room-detail-api", args=(self.room.pk,))
+        self.list_url = reverse("room-list-api", kwargs={"version": "v1"})
+        self.detail_url = reverse(
+            "room-detail-api",
+            kwargs={"version": "v1", "pk": self.room.pk},
+        )
 
     def test_anonymous_user_can_read_rooms_but_cannot_create(self):
         response = self.client.get(self.list_url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.json()[0]["host"], self.owner.pk)
+        self.assertEqual(response.json()["results"][0]["host"], self.owner.pk)
 
         response = self.client.post(
             self.list_url,
@@ -738,7 +741,10 @@ class RoomOwnershipAPITests(TestCase):
         self.assertTrue(Room.objects.filter(pk=self.room.pk).exists())
 
     def test_missing_room_returns_404(self):
-        missing_url = reverse("room-detail-api", args=(999999,))
+        missing_url = reverse(
+            "room-detail-api",
+            kwargs={"version": "v1", "pk": 999999},
+        )
         api_client = APIClient()
         api_client.force_authenticate(user=self.owner)
         for method, send_request in (

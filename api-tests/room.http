@@ -3,17 +3,17 @@
 @roomId = 1
 
 ### 1. GET - Fetch all rooms
-GET {{baseUrl}}/api/rooms/
+GET {{baseUrl}}/api/v1/rooms/
 Accept: application/json
 
 
 ### 2. GET - Fetch a single room
-GET {{baseUrl}}/api/rooms/{{roomId}}/
+GET {{baseUrl}}/api/v1/rooms/{{roomId}}/
 Accept: application/json
 
 
 ### 3. POST - Create a new room
-POST {{baseUrl}}/api/rooms/
+POST {{baseUrl}}/api/v1/rooms/
 Content-Type: application/json
 
 {
@@ -23,7 +23,7 @@ Content-Type: application/json
 
 
 ### 4. PUT - Update the entire room
-PUT {{baseUrl}}/api/rooms/{{roomId}}/
+PUT {{baseUrl}}/api/v1/rooms/{{roomId}}/
 Content-Type: application/json
 
 {
@@ -33,7 +33,7 @@ Content-Type: application/json
 
 
 ### 5. PATCH - Update only the room name
-PATCH {{baseUrl}}/api/rooms/{{roomId}}/
+PATCH {{baseUrl}}/api/v1/rooms/{{roomId}}/
 Content-Type: application/json
 
 {
@@ -42,12 +42,12 @@ Content-Type: application/json
 
 
 ### 6. DELETE - Delete a room
-DELETE {{baseUrl}}/api/rooms/{{roomId}}/
+DELETE {{baseUrl}}/api/v1/rooms/{{roomId}}/
 Accept: application/json
 
 
 ### 7. GET - Test a room that does not exist
-GET {{baseUrl}}/api/rooms/999999/
+GET {{baseUrl}}/api/v1/rooms/999999/
 Accept: application/json
 
 
@@ -64,11 +64,11 @@ Content-Type: application/json
 @token = 5e01e77231456e96593a346092b0ca1849f6a7d5
 
 ### Get All Rooms
-GET {{baseUrl}}/api/rooms/
+GET {{baseUrl}}/api/v1/rooms/
 Authorization: Token {{token}}
 
 ### Create Room
-POST {{baseUrl}}/api/rooms/
+POST {{baseUrl}}/api/v1/rooms/
 Authorization: Token {{token}}
 Content-Type: application/json
 
@@ -79,13 +79,36 @@ Content-Type: application/json
 
 
 ### Search rooms
-GET http://127.0.0.1:8000/api/rooms/?search=django
+GET http://127.0.0.1:8000/api/v1/rooms/?search=django
 
 ### Sort rooms
-GET http://127.0.0.1:8000/api/rooms/?ordering=-name
+GET http://127.0.0.1:8000/api/v1/rooms/?ordering=-name
 
 ### Exact filter
-GET http://127.0.0.1:8000/api/rooms/?name=Flask
+GET http://127.0.0.1:8000/api/v1/rooms/?name=Flask
 
 ### Combine search and ordering
-GET http://127.0.0.1:8000/api/rooms/?search=python&ordering=name
+GET http://127.0.0.1:8000/api/v1/rooms/?search=python&ordering=name
+
+
+
+
+### First page
+GET http://127.0.0.1:8000/api/v1/rooms/
+
+### Second page
+GET http://127.0.0.1:8000/api/v1/rooms/?page=2
+
+### Third page
+GET http://127.0.0.1:8000/api/v1/rooms/?page=3
+
+
+
+### API Version 1
+GET http://127.0.0.1:8000/api/v1/rooms/
+
+### API Version 2
+GET http://127.0.0.1:8000/api/v2/rooms/
+
+### Invalid Version
+GET http://127.0.0.1:8000/api/v3/rooms/

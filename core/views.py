@@ -19,6 +19,7 @@ from .forms import RoomForm
 from .models import Room, Message
 from .serializers import RoomSerializer
 from .permissions import IsRoomHostOrReadOnly
+from .pagination import RoomPagination
 
 # class RoomList(mixins.ListModelMixin,mixins.CreateModelMixin,generics.GenericAPIView):
 #     queryset=Room.objects.all()
@@ -38,11 +39,13 @@ from .permissions import IsRoomHostOrReadOnly
 class RoomList(generics.ListCreateAPIView):
     queryset=Room.objects.all()
     serializer_class=RoomSerializer
+    pagination_class=RoomPagination
+    permission_classes = [IsAuthenticatedOrReadOnly]
 
-    filter_backends=[DjangoFilterBackend, SearchFilter, OrderingFilter]
-    filterset_fields =['name']
-    search_fields =['name', 'description']
-    ordering_fields =['name']
+    filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
+    filterset_fields = ['name']
+    search_fields = ['name', 'description']
+    ordering_fields = ['name']
 
     def perform_create(self, serializer):
         serializer.save(host=self.request.user)
