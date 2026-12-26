@@ -49,3 +49,30 @@ Accept: application/json
 ### 7. GET - Test a room that does not exist
 GET {{baseUrl}}/api/rooms/999999/
 Accept: application/json
+
+
+### Generate Authentication Token
+POST http://127.0.0.1:8000/api/token/
+Content-Type: application/json
+
+{
+    "username": "admin",
+    "password": "123@admin"
+}
+
+@baseUrl = http://127.0.0.1:8000
+@token = 5e01e77231456e96593a346092b0ca1849f6a7d5
+
+### Get All Rooms
+GET {{baseUrl}}/api/rooms/
+Authorization: Token {{token}}
+
+### Create Room
+POST {{baseUrl}}/api/rooms/
+Authorization: Token {{token}}
+Content-Type: application/json
+
+{
+    "name": "Django Developers",
+    "description": "Discussion about Django and DRF"
+}

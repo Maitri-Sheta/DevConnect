@@ -17,16 +17,25 @@ from .models import Room, Message
 from .serializers import RoomSerializer
 from .permissions import IsRoomHostOrReadOnly
 
-class RoomList(mixins.ListModelMixin,mixins.CreateModelMixin,generics.GenericAPIView):
+# class RoomList(mixins.ListModelMixin,mixins.CreateModelMixin,generics.GenericAPIView):
+#     queryset=Room.objects.all()
+#     serializer_class=RoomSerializer
+#     permission_classes=[IsAuthenticatedOrReadOnly]
+    
+#     # def get(self, request, *args, **kwargs):
+#     #     return self.list(request, *args, **kwargs)
+
+#     # def post(self, request, *args, **kwargs):
+#     #     return self.create(request, *args, **kwargs)
+
+#     # def perform_create(self, serializer):
+#     #     serializer.save(host=self.request.user)
+
+
+class RoomList(generics.ListCreateAPIView):
     queryset=Room.objects.all()
     serializer_class=RoomSerializer
     permission_classes=[IsAuthenticatedOrReadOnly]
-    
-    def get(self, request, *args, **kwargs):
-        return self.list(request, *args, **kwargs)
-
-    def post(self, request, *args, **kwargs):
-        return self.create(request, *args, **kwargs)
 
     def perform_create(self, serializer):
         serializer.save(host=self.request.user)
@@ -34,26 +43,34 @@ class RoomList(mixins.ListModelMixin,mixins.CreateModelMixin,generics.GenericAPI
 
    
 
-class RoomDetail(mixins.RetrieveModelMixin,mixins.UpdateModelMixin,mixins.DestroyModelMixin,generics.GenericAPIView):
+# class RoomDetail(mixins.RetrieveModelMixin,mixins.UpdateModelMixin,mixins.DestroyModelMixin,generics.GenericAPIView):
+#     queryset = Room.objects.all()
+#     serializer_class = RoomSerializer
+#     permission_classes = [
+#         IsAuthenticatedOrReadOnly,
+#         IsRoomHostOrReadOnly
+#     ]
+
+#     def get(self, request, *args, **kwargs):
+#         return self.retrieve(request, *args, **kwargs)
+
+#     def put(self, request, *args, **kwargs):
+#         return self.update(request, *args, **kwargs)
+
+#     def patch(self, request, *args, **kwargs):
+#         return self.partial_update(request, *args, **kwargs)
+
+#     def delete(self, request, *args, **kwargs):
+#         return self.destroy(request, *args, **kwargs)
+
+
+class RoomDetail(generics.RetrieveUpdateDestroyAPIView):
     queryset = Room.objects.all()
     serializer_class = RoomSerializer
     permission_classes = [
         IsAuthenticatedOrReadOnly,
         IsRoomHostOrReadOnly
     ]
-
-    def get(self, request, *args, **kwargs):
-        return self.retrieve(request, *args, **kwargs)
-
-    def put(self, request, *args, **kwargs):
-        return self.update(request, *args, **kwargs)
-
-    def patch(self, request, *args, **kwargs):
-        return self.partial_update(request, *args, **kwargs)
-
-    def delete(self, request, *args, **kwargs):
-        return self.destroy(request, *args, **kwargs)
-
 
 
 def home(request):
